@@ -1,0 +1,162 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: CloudFormation template to create resources for building data pipeline.
+
+Resources:
+  # Input S3 Bucket
+  S3InputBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: s3lab5in-anvitha
+
+  # Output S3 Bucket
+  S3OutputBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: s3lab5out-anvitha
+
+  # Glue Database
+  GlueDatabase:
+    Type: AWS::Glue::Database
+    Properties:
+      CatalogId: !Ref "AWS::AccountId"
+      DatabaseInput:
+        Name: lab5db
+
+  # Glue Crawler
+  GlueCrawler:
+    Type: AWS::Glue::Crawler
+    Properties:
+      Name: lab5-crawler
+      Role: arn:aws:iam::244650494788:role/LabRole
+      DatabaseName: !Ref GlueDatabase
+      Targets:
+        S3Targets:
+        - Path: !Sub "s3://${S3InputBucket}/"
+      TablePrefix: "in_"
+
+  # Glue ETL Jobs
+  GlueJob1:
+    Type: AWS::Glue::Job
+    Properties:
+      Name: etl-job1
+      Role: arn:aws:iam::244650494788:role/LabRole
+      GlueVersion: "4.0"
+      Command:
+        Name: glueetl
+        ScriptLocation: !Sub "s3://${S3InputBucket}/scripts/etl_script1.py"
+        PythonVersion: "3"
+      NumberOfWorkers: 2
+      Timeout: 5
+      MaxRetries: 3
+      DefaultArguments:
+        "--database": "lab5db"
+        "--table": "out_etl-job1"
+        "--output_path": !Sub "s3://${S3OutputBucket}/"
+        "--job-language": "python"
+        "--job-bookmark-option": "job-bookmark-enable"
+      WorkerType: "G.1X"
+
+  GlueJob2:
+    Type: AWS::Glue::Job
+    Properties:
+      Name: etl-job2
+      Role: arn:aws:iam::244650494788:role/LabRole
+      GlueVersion: "4.0"
+      Command:
+        Name: glueetl
+        ScriptLocation: !Sub "s3://${S3InputBucket}/scripts/etl_script2.py"
+        PythonVersion: "3"
+      NumberOfWorkers: 2
+      Timeout: 5
+      MaxRetries: 3
+      DefaultArguments:
+        "--database": "lab5db"
+        "--table": "out_etl-job2"
+        "--output_path": !Sub "s3://${S3OutputBucket}/"
+        "--job-language": "python"
+        "--job-bookmark-option": "job-bookmark-enable"
+      WorkerType: "G.1X"
+
+  GlueJob3:
+    Type: AWS::Glue::Job
+    Properties:
+      Name: etl-job3
+      Role: arn:aws:iam::244650494788:role/LabRole
+      GlueVersion: "4.0"
+      Command:
+        Name: glueetl
+        ScriptLocation: !Sub "s3://${S3InputBucket}/scripts/etl_script3.py"
+        PythonVersion: "3"
+      NumberOfWorkers: 2
+      Timeout: 5
+      MaxRetries: 3
+      DefaultArguments:
+        "--database": "lab5db"
+        "--table": "out_etl-job3"
+        "--output_path": !Sub "s3://${S3OutputBucket}/"
+        "--job-language": "python"
+        "--job-bookmark-option": "job-bookmark-enable"
+      WorkerType: "G.1X"
+
+  GlueJob4:
+    Type: AWS::Glue::Job
+    Properties:
+      Name: etl-job4
+      Role: arn:aws:iam::244650494788:role/LabRole
+      GlueVersion: "4.0"
+      Command:
+        Name: glueetl
+        ScriptLocation: !Sub "s3://${S3InputBucket}/scripts/etl_script4.py"
+        PythonVersion: "3"
+      NumberOfWorkers: 2
+      Timeout: 5
+      MaxRetries: 3
+      DefaultArguments:
+        "--database": "lab5db"
+        "--table": "out_etl-job4"
+        "--output_path": !Sub "s3://${S3OutputBucket}/"
+        "--job-language": "python"
+        "--job-bookmark-option": "job-bookmark-enable"
+      WorkerType: "G.1X"
+
+  # Glue Workflow
+  GlueWorkflow:
+    Type: AWS::Glue::Workflow
+    Properties:
+      Name: lab5-workflow
+
+  # Glue Triggers
+  GlueTrigger1:
+    Type: AWS::Glue::Trigger
+    Properties:
+      Name: lab5-parallel-trigger
+      Type: SCHEDULED
+      Schedule: "cron(7 * * * ? *)" # Runs every hour at the 7th minute
+      Actions:
+        - JobName: !Ref GlueJob1
+        - JobName: !Ref GlueJob2
+        - JobName: !Ref GlueJob3
+        - JobName: !Ref GlueJob4
+      StartOnCreation: true # Ensure the trigger is enabled when created
+      WorkflowName: !Ref GlueWorkflow # Associate the trigger with the workflow
+
+Outputs:
+  S3InputBucketName:
+    Description: "Name of the input S3 bucket"
+    Value: !Ref S3InputBucket
+
+  S3OutputBucketName:
+    Description: "Name of the output S3 bucket"
+    Value: !Ref S3OutputBucket
+
+  GlueDatabaseName:
+    Description: "Glue Database Name"
+    Value: !Ref GlueDatabase
+
+  GlueCrawlerName:
+    Description: "Glue Crawler Name"
+    Value: !Ref GlueCrawler
+
+  GlueWorkflowName:
+    Description: "Glue Workflow Name"
+    Value: !Ref GlueWorkflow
